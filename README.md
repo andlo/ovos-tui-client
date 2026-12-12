@@ -20,6 +20,8 @@ ovos-tui                                  # connects to 127.0.0.1:8181
 ovos-tui --host 192.168.1.50 --lang da-dk
 ```
 
+Nothing to install? Try it in [Emkay](https://app.emkay.ai), OpenVoiceOS in your browser: *About Emkay → Terminal*, then `pip install ovos-tui-client` and `ovos-tui`. See [In Emkay](https://andlo.github.io/ovos-tui-client/web-and-docker/#in-emkay).
+
 A container image is published on every release: `docker run -it --rm --network host ghcr.io/andlo/ovos-tui-client:latest`. `pip install ovos-tui-client[web]` and `ovos-tui --web` serve it in a browser. See [Web and Docker](https://andlo.github.io/ovos-tui-client/web-and-docker/).
 
 ## What it does

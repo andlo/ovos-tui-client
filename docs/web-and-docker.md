@@ -37,6 +37,18 @@ ovos-tui --web --web-host 0.0.0.0 --web-public-url http://192.168.1.50:8000
 changes the address written into the page. Set it to whatever your
 browser actually uses.
 
+## In Emkay
+
+[Emkay](https://app.emkay.ai) is OpenVoiceOS running in your browser, and its terminal ([Emkay Terminal](https://github.com/emkay-voice/terminal)) runs ovos-tui as it is:
+
+1. Open *About Emkay → Terminal*.
+2. `pip install ovos-tui-client`
+3. `ovos-tui`
+
+Type a sentence and Emkay answers. The conversation, the activity and the logs work as on any OVOS. The terminal hands ovos-tui Emkay's own bus, and Emkay writes its logs where an OVOS keeps them. A few things don't exist in a browser: no services to start or restart, and no Docker. Ctrl+Q takes you back to the terminal.
+
+ovos-tui-client knows nothing about Emkay for this. Emkay Terminal runs any installed Textual app in its window.
+
 ## Docker/Podman companion image
 
 The image is an interactive terminal tool, not a background service,
