@@ -68,6 +68,7 @@ from textual.css.query import NoMatches
 from textual.screen import ModalScreen, Screen
 from textual.widgets import Header, Footer, Input, RichLog, Checkbox, Label, ListView, ListItem
 
+from ovos_bus_names import legacy
 from ovos_tui_client.bus import OVOSBusConnection, TUI_CONTEXT_KEY, describe_speaker
 from ovos_tui_client.logs import (
     find_log_dir, discover_log_sources, line_matches_filter, strip_log_prefix, log_time,
@@ -1241,7 +1242,7 @@ class OVOSTUIApp(App):
                                        "padatious:register_intent"})
 
     def _is_skill_change(self, msg_type: str, data: dict, context: dict) -> bool:
-        if msg_type in self.SKILL_CHANGE_TYPES:
+        if legacy(msg_type) in self.SKILL_CHANGE_TYPES:     # detach_skill under either name
             return True
         if msg_type in self.SKILL_LOAD_HINT_TYPES:
             data, context = data or {}, context or {}

@@ -5,10 +5,10 @@ this module has no UI framework dependency and can be tested without
 spinning up a real App."""
 import socket
 import threading
-import time
 import uuid
 
 from ovos_bus_client import MessageBusClient, Message
+from ovos_bus_names import Mirror, legacy, on_both
 
 from ovos_tui_client.activity import summarize_message
 
@@ -24,13 +24,6 @@ TUI_EVENT_PREFIX = "ovos.tui."
 # source="audio").
 LISTENER_CLIENT_NAMES = {"ovos_dinkum_listener", "ovos_listener", "mycroft_listener"}
 
-# What OVOS says. 'speak' is the classic message; newer cores (the alpha
-# channel, ovos-core 3.x) emit the spec name 'ovos.utterance.speak' instead,
-# with no legacy copy - seen live: a date-time answer arrived only as
-# ovos.utterance.speak. A core in a dual-emit transition may send both, so
-# listeners take either and drop the immediate duplicate.
-SPEAK_TYPES = ("speak", "ovos.utterance.speak")
-DUPLICATE_SPEAK_WINDOW = 0.5  # seconds
 
 
 def describe_speaker(context: dict) -> str:
@@ -61,6 +54,7 @@ class OVOSBusConnection:
         self._message_handlers = []
         self._heard_handlers = []
         self._tui_event_handlers = []
+        self._mirror = Mirror()
         self.instance_id = uuid.uuid4().hex[:8]
         try:
             self.host = socket.gethostname()
@@ -68,18 +62,15 @@ class OVOSBusConnection:
             self.host = "unknown"
 
     def connect(self):
-        for msg_type in SPEAK_TYPES:
-            self._client.on(msg_type, self._on_speak)
+        # What OVOS says: 'speak' on a stable core, 'ovos.utterance.speak' on
+        # the alpha channel (seen live: a date-time answer only under the new
+        # name), or both - heard under either, once (ovos-bus-names).
+        on_both(self._client, "speak", self._on_speak)
         self._client.on("message", self._on_raw_message)
         self._client.run_in_thread()
 
     def _on_speak(self, message):
         utterance = message.data.get("utterance", "")
-        now = time.monotonic()
-        last = getattr(self, "_last_speak", None)
-        if last and last[0] == utterance and now - last[1] < DUPLICATE_SPEAK_WINDOW:
-            return  # the same sentence under the other name (dual emit)
-        self._last_speak = (utterance, now)
         for handler in self._speak_handlers:
             handler(utterance)
 
@@ -104,13 +95,16 @@ class OVOSBusConnection:
         curated subset worth showing reaches the activity handlers.
         Raw-message handlers (on_message(), used by scripted test runs)
         see every message first, unfiltered."""
+        # a message an alpha bus sent under both its names: the second is a copy
+        if self._mirror.is_copy(message.msg_type, message.data, message.context):
+            return
         for handler in self._message_handlers:
             try:
                 handler(message.msg_type, message.data or {}, message.context or {})
             except Exception:
                 pass
         self._route_others(message)
-        line = summarize_message(message.msg_type, message.data)
+        line = summarize_message(legacy(message.msg_type), message.data)
         if line is None:
             return
         for handler in self._activity_handlers:
@@ -127,7 +121,7 @@ class OVOSBusConnection:
         context = message.context or {}
         if self.is_own(context):
             return
-        if message.msg_type == "recognizer_loop:utterance":
+        if legacy(message.msg_type) == "recognizer_loop:utterance":
             utterances = (message.data or {}).get("utterances") or []
             text = utterances[0] if utterances else ""
             if not text:

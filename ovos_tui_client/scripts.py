@@ -40,6 +40,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable, Dict, Iterable, List, Optional
 
+from ovos_bus_names import legacy
 from ovos_routing_judge import Claim, judge, normalize_intent
 from ovos_routing_judge.claim import INTENT as INTENT_TIER, SKILL as SKILL_TIER
 from ovos_routing_judge.claim import is_converse_capture  # noqa: F401 - re-exported
@@ -832,16 +833,17 @@ class ScriptRunner:
 
     def feed(self, msg_type: str, data: dict = None, context: dict = None) -> None:
         context = context or {}
+        name = legacy(msg_type)     # 'ovos.utterance.speak' as 'speak' and so on (ovos-bus-names)
         with self._lock:
             # #74: who talks and whether audio plays, also between steps
             # (a skill that ignored stop goes on talking then)
-            if msg_type in ("speak", "ovos.utterance.speak"):
+            if name == "speak":
                 meta = (data or {}).get("meta") or {}
                 self._last_speaker = meta.get("skill") or context.get("skill_id") or self._last_speaker
-            if msg_type in ("mycroft.audio.speech.start", "recognizer_loop:audio_output_start"):
+            if name in ("mycroft.audio.speech.start", "recognizer_loop:audio_output_start"):
                 self._audio_busy = True
                 self._last_speech_start = self._clock()
-            elif msg_type in ("mycroft.audio.speech.stop", "recognizer_loop:audio_output_end"):
+            elif name in ("mycroft.audio.speech.stop", "recognizer_loop:audio_output_end"):
                 self._audio_busy = False
             if self._obs is None:
                 return
@@ -878,12 +880,12 @@ class ScriptRunner:
                 else:
                     self._provider_seen.clear()
             self._last_msg = self._clock()
-            if msg_type in ("mycroft.audio.speech.start", "recognizer_loop:audio_output_start"):
+            if name in ("mycroft.audio.speech.start", "recognizer_loop:audio_output_start"):
                 self._speaking = True
                 self._speech_seen = True
                 self._speech_done.clear()
                 self._speech_started.set()
-            elif msg_type in ("mycroft.audio.speech.stop", "recognizer_loop:audio_output_end"):
+            elif name in ("mycroft.audio.speech.stop", "recognizer_loop:audio_output_end"):
                 self._speaking = False
                 self._speech_done.set()
         # An end-marker from another session belongs to something else -
@@ -893,9 +895,9 @@ class ScriptRunner:
         # "nothing matched" while core had matched them correctly.
         if other_session:
             return
-        if msg_type in self.TERMINAL:
+        if name in self.TERMINAL:
             self._handled.set()
-        elif msg_type in self.SOFT_TERMINAL:
+        elif name in self.SOFT_TERMINAL:
             self._soft_done.set()
 
     def _run_step(self, index: int, step: ScriptStep):
