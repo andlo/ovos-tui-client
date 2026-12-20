@@ -15,7 +15,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 from ovos_tui_client.share import ReportShare  # noqa: E402
 from make_screenshots import DEMO_REPORT  # noqa: E402
 
-STORE = "https://andlo.github.io/ovos-klondike-mercantile/detail.html?skill=x#report=..."
+STORE = "https://emkay.ai/klondike/detail.html?skill=x#report=..."
 
 
 def main():

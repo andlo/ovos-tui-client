@@ -350,7 +350,7 @@ def last_resort_fallbacks(registered: Iterable[str], taken: Dict[str, Tuple[int,
     know") on this install, so level 3 can't measure them. A higher
     fallback whose sentences are taken is intent theft and stays shown;
     an unknown priority isn't marked. taken: {skill: (steps something else
-    took, steps)}. The same rule as the store's (andlo/ovos-klondike-mercantile#76)."""
+    took, steps)}. The same rule as the store's (emkay-voice/klondike#76)."""
     registered = set(registered)
     priority_of = priority_of or fallback_priority
     out = set()

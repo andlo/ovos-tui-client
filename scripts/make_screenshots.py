@@ -312,7 +312,7 @@ async def scene_store_link(app, pilot):
     app.push_screen(SubmitUrlScreen())
     await _settle(pilot, 0.3)
     app.screen.query_one("#submit-url", Input).value = (
-        "https://andlo.github.io/ovos-klondike-mercantile/detail.html?skill={skill_id}#report={report_fragment}")
+        "https://emkay.ai/klondike/detail.html?skill={skill_id}#report={report_fragment}")
     await _settle(pilot)
 
 
