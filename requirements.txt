@@ -7,6 +7,8 @@
 # OVOS install it's being added to.
 textual>=0.60
 ovos-bus-client
+# hears a bus message under its old and its ovos.* name, once
+ovos-bus-names>=0.1.0a1
 ovos-config
 # >=0.8.0 floor: get_log_paths()/get_log_path() (used for real,
 # config-based log discovery - see logs.py) don't exist at all on

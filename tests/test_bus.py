@@ -39,7 +39,9 @@ def test_connect_registers_speak_handler_and_starts_thread():
 
     conn.connect()
 
-    fake_client.on.assert_any_call("speak", conn._on_speak)
+    speak = {c.args[0]: c.args[1] for c in fake_client.on.call_args_list}
+    # what OVOS says, under the old name and the new one (alpha), to one handler
+    assert speak["speak"] is speak["ovos.utterance.speak"]
     fake_client.on.assert_any_call("message", conn._on_raw_message)
     fake_client.run_in_thread.assert_called_once()
 
@@ -353,25 +355,31 @@ def test_stop_session_sends_mycroft_stop_into_that_session():
     assert msg.context["session"]["session_id"] == "ovos-tui-test-abc"
 
 
-def test_connect_also_listens_for_the_spec_speak_message():
-    # newer cores (alpha, ovos-core 3.x) send only 'ovos.utterance.speak'
+def test_speak_under_both_names_is_shown_once_and_a_real_repeat_is_not_lost():
+    from ovos_bus_client.message import Message
     conn, fake_client = _make_connection()
     conn.connect()
-    fake_client.on.assert_any_call("ovos.utterance.speak", conn._on_speak)
-
-
-def test_dual_emitted_speak_is_shown_once_but_a_real_repeat_is_not_lost():
-    conn, _ = _make_connection()
+    handler = {c.args[0]: c.args[1] for c in fake_client.on.call_args_list}
     received = []
     conn.on_speak(received.append)
-    msg = MagicMock()
-    msg.data = {"utterance": "It is twenty one forty four"}
-    conn._on_speak(msg)   # 'speak'
-    conn._on_speak(msg)   # 'ovos.utterance.speak', same instant
+    said = {"utterance": "It is twenty one forty four"}
+    handler["speak"](Message("speak", said))
+    handler["ovos.utterance.speak"](Message("ovos.utterance.speak", said))   # the alpha bus' copy
     assert received == ["It is twenty one forty four"]
-    conn._last_speak = (msg.data["utterance"], conn._last_speak[1] - 5)  # much later
-    conn._on_speak(msg)
+    handler["ovos.utterance.speak"](Message("ovos.utterance.speak", said))   # said again
     assert len(received) == 2
+
+
+def test_activity_under_both_names_once():
+    from ovos_bus_client.message import Message
+    conn, _ = _make_connection()
+    lines = []
+    conn.on_activity(lines.append)
+    heard = {"utterances": ["what time is it"]}
+    conn._on_any_message(Message("ovos.utterance.handle", heard, {}))
+    conn._on_any_message(Message("recognizer_loop:utterance", heard, {}))    # the copy
+    conn._on_any_message(Message("ovos.stop", {}, {}))
+    assert lines == ['→ heard: "what time is it"', "⏹ global stop triggered"]
 
 
 def test_send_utterance_carries_a_full_session_dict():
